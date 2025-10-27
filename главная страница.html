@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <title>Қаржылық күнделік Pro</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff, #e0ecff);
+            margin: 0;
+            padding: 0;
+            color: #222;
+        }
+
+        header {
+            background: #3a6cf4;
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 20px 40px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            color: #3a6cf4;
+            border-bottom: 2px solid #3a6cf4;
+            padding-bottom: 5px;
+        }
+
+        .intro {
+            background: #f5f8ff;
+            padding: 15px;
+            border-left: 5px solid #3a6cf4;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 8px 0;
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+
+        button {
+            background-color: #3a6cf4;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background-color: #2b54c4;
+        }
+
+        .result {
+            background: #f0f7ff;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .progress {
+            background: #ddd;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            background: #3a6cf4;
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        canvas {
+            margin-top: 20px;
+            width: 100%;
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <header>💼 Қаржылық күнделік Pro</header>
+
+    <main>
+        <div class="intro">
+            <h2>Қош келдің!</h2>
+            <p>Бұл — сенің жеке қаржылық күнделігің. Мұнда сен табыстарың мен шығындарыңды енгізіп,
+            ай сайынғы бюджетіңді есептей аласың. Сондай-ақ, қаржы мақсатыңды белгілеп,
+            оған жету барысын бақылай аласың. Сенің ақшаң — сенің бақылауыңда!</p>
+        </div>
+
+        <section>
+            <h2>💰 Табыстар мен шығындар калькуляторы</h2>
+            <input type="number" id="income" placeholder="Табыс мөлшері (теңге)">
+            <input type="number" id="expense" placeholder="Шығын мөлшері (теңге)">
+            <button onclick="calculateBudget()">Есептеу</button>
+            <div class="result" id="result"></div>
+        </section>
+
+        <section>
+            <h2>🎯 Қаржылық мақсаттар</h2>
+            <input type="text" id="goalName" placeholder="Мақсат атауы (мысалы, «Жаңа ноутбук»)">
+            <input type="number" id="goalTarget" placeholder="Мақсат сомасы (теңге)">
+            <input type="number" id="goalProgress" placeholder="Қазір жиналған сома (теңге)">
+            <button onclick="updateGoal()">Прогресті көру</button>
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="result" id="goalResult"></div>
+        </section>
+
+        <section>
+            <h2>📊 Табыстар мен шығындар графигі</h2>
+            <canvas id="financeChart"></canvas>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Калькулятор функциясы
+        function calculateBudget() {
+            let income = Number(document.getElementById("income").value);
+            let expense = Number(document.getElementById("expense").value);
+            let result = document.getElementById("result");
+            let balance = income - expense;
+
+            if (!income && !expense) {
+                result.innerHTML = "⚠️ Алдымен табыс пен шығынды енгізіңіз!";
+                return;
+            }
+
+            result.innerHTML = balance >= 0
+                ? `✅ Ай соңында таза пайдаңыз: ${balance} теңге`
+                : `❌ Ай соңында шығын: ${Math.abs(balance)} теңге`;
+
+            updateChart(income, expense);
+        }
+
+        // Мақсат прогресі
+        function updateGoal() {
+            let goalTarget = Number(document.getElementById("goalTarget").value);
+            let goalProgress = Number(document.getElementById("goalProgress").value);
+            let progressBar = document.getElementById("progressBar");
+            let goalResult = document.getElementById("goalResult");
+
+            if (!goalTarget || goalProgress < 0) {
+                goalResult.innerHTML = "⚠️ Дұрыс мән енгізіңіз!";
+                return;
+            }
+
+            let percent = Math.min((goalProgress / goalTarget) * 100, 100);
+            progressBar.style.width = percent + "%";
+            goalResult.innerHTML = `Прогресс: ${percent.toFixed(1)}%`;
+        }
+
+        // График
+        let chart;
+        function updateChart(income, expense) {
+            let ctx = document.getElementById("financeChart").getContext("2d");
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: ["Табыс", "Шығын"],
+                    datasets: [{
+                        label: "Қаржы жағдайы",
+                        data: [income, expense],
+                        backgroundColor: ["#3a6cf4", "#ff5f5f"]
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
